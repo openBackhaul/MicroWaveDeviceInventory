@@ -79,7 +79,9 @@ async function metaDataTableUpdateProcess() {
             "last-complete-control-construct-update-time": null,
             "last-control-construct-notification-update-time": null,
             "number-of-partial-updates-since-last-complete-update": 0,
-            "schema-cache-directory": schemaCacheDirectory
+            "schema-cache-directory": schemaCacheDirectory,
+            "vendor": "unknown",
+            "device-type": "unknown"
           };
 
           if (connectionStatus == "connected") {

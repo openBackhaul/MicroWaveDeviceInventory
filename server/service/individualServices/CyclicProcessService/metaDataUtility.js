@@ -138,7 +138,9 @@ exports.updateMDTableForDeviceStatusChange = async function (mountName, connecti
         "last-complete-control-construct-update-time": null,
         "last-control-construct-notification-update-time": null,
         "number-of-partial-updates-since-last-complete-update": 0,
-        "schema-cache-directory": null
+        "schema-cache-directory": null,
+        "vendor": "unknown",
+        "device-type": "unknown"
       };
       if (connectionStatus == "connected") {
         deviceMetaData["added-to-device-list-time"] = timestamp;

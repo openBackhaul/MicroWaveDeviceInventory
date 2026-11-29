@@ -5,24 +5,8 @@ const RestClient = require('../../rest/client/dispacher');
 const utility = require('../../utility');
 const deviceControlConstructUtility = require('./deviceControlConstructUtility');
 const individualServicesService = require('../../../IndividualServicesService');
-//const deviceMetadataPriorityList = require('./DeviceMetaDataPriorityList');
 const deviceMetaDataCacheUpdate = require('./DeviceMetaDataCacheUpdate');
 const slidingWindowHandler = require('./SlidingWindowHandler');
-
-exports.writeConnecedDevicesToElasticsearch = function (deviceList) {
-  return new Promise(async function (resolve, reject) {
-    try {
-      let result = await utility.recordRequest(deviceList, "DeviceList");
-      if (result.took !== undefined) {
-        resolve(true);
-      } else {
-        reject("Error in writing Connected Devices list to elasticsearch.")
-      }
-    } catch (error) {
-      reject(error);
-    }
-  })
-}
 
 /**
  * This function gets netconf data of devices connected to given controller 
@@ -91,6 +75,28 @@ exports.writeDeviceMetaDataListToElasticsearch = function (deviceList) {
     }
   })
 }
+
+/**
+ * This function writes device list to Elasticsearch at given index
+ * 
+ * @param {String} deviceList - stringified list of devicelist for writing/updating to ES at configured index
+ */
+exports.writeConnecedDevicesToElasticsearch = function (deviceList) {
+  return new Promise(async function (resolve, reject) {
+    try {
+      const deviceListToWrite = '{"DeviceList":' + deviceList + '}';
+      let result = await utility.recordRequest(deviceListToWrite, "DeviceList");
+      if (result.took !== undefined) {
+        resolve(true);
+      } else {
+        reject("Error in writing Connected Devices list to elasticsearch.")
+      }
+    } catch (error) {
+      reject(error);
+    }
+  })
+}
+
 
 /**
  * This function validates whether a non-connected device crossed it's retention period in ES

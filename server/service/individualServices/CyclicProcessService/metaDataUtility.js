@@ -5,21 +5,6 @@ const onfAttributes = require('onf-core-model-ap/applicationPattern/onfModel/con
 const RestClient = require('../rest/client/dispacher');
 const utility = require('../utility');
 
-exports.writeConnecedDevicesToElasticsearch = function (deviceList) {
-  return new Promise(async function (resolve, reject) {
-    try {
-      let result = await utility.recordRequest(deviceList, "DeviceList");
-      if (result.took !== undefined) {
-        resolve(true);
-      } else {
-        reject("Error in writing Connected Devices list to elasticsearch.")
-      }
-    } catch (error) {
-      reject(error);
-    }
-  })
-}
-
 exports.writeMetaDataListToElasticsearch = function (deviceList) {
   return new Promise(async function (resolve, reject) {
     try {
@@ -83,13 +68,6 @@ exports.isDeviceCrossedRetentionPeriod = async function (changedToDisconnectedTi
     let unit = profileInstance[onfAttributes.INTEGER_PROFILE.PAC][onfAttributes.INTEGER_PROFILE.CAPABILITY][onfAttributes.INTEGER_PROFILE.UNIT];
 
     const metadataTableRetentionPeriod = utility.calculateTimeInMilliSeconds(integerValue, unit);
-    // if (unit == "days") {
-    //   metadataTableRetentionPeriod = parseInt(integerValue) * 24 * 60 * 60 * 1000;
-    // } else if (unit == "hours") {
-    //   metadataTableRetentionPeriod = parseInt(integerValue) * 60 * 60 * 1000;
-    // } else {  // Default unit is minutes
-    //   metadataTableRetentionPeriod = parseInt(integerValue) * 60 * 1000;
-    // }
 
     if (diffTime > metadataTableRetentionPeriod) {
       isDeviceCrossedRetentionPeriod = true;

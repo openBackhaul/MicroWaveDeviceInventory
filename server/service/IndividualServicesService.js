@@ -11432,11 +11432,11 @@ exports.provideListOfConnectedDevices = function (url, user, originator, xCorrel
     try {
       // await deviceMetadataCacheUpdate.deviceMetaDataListSync(); // Doesn't exists
       // let metaDataListFromElasticSearch = await deviceMetadataCacheUpdate.getDeviceMetaDataList();
-      let metaDataListFromElasticSearch = await ReadRecords("DeviceMetaDataList");
-      if (metaDataListFromElasticSearch["DeviceMetaDataList"] == undefined) {
+      let metaDataListFromElasticSearch = await ReadRecords("DeviceList");
+      if (metaDataListFromElasticSearch["ConnectedDevices"] == undefined) {
         throw new createHttpError.NotFound("Device list not found");
       } else {
-        metaDataListFromElasticSearch = metaDataListFromElasticSearch["DeviceMetaDataList"];
+        metaDataListFromElasticSearch = metaDataListFromElasticSearch["DeviceList"];
       }
       const result = metaDataListFromElasticSearch.filter(d => d["connection-status"] == "connected").map(d => d["mount-name"]);
       if (result != undefined) {

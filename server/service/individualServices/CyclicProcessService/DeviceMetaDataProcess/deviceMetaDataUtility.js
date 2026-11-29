@@ -12,7 +12,7 @@ const slidingWindowHandler = require('./SlidingWindowHandler');
 exports.writeConnecedDevicesToElasticsearch = function (deviceList) {
   return new Promise(async function (resolve, reject) {
     try {
-      let result = await utility.recordRequest(deviceList, "ConnectedDevices");
+      let result = await utility.recordRequest(deviceList, "DeviceList");
       if (result.took !== undefined) {
         resolve(true);
       } else {

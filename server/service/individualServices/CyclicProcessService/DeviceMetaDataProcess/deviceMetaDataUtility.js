@@ -143,7 +143,7 @@ exports.getDeviceTypeOfMountName = async function (mountName) {
     const result = await individualServicesService.getCachedControlConstruct(urlToGetDeviceType);
     // let ltpList = result["core-model-1-4:control-construct"][0]["logical-termination-point"];
     // let airInterfaceLtpList = ltpList.filter(ltp => ltp["layer-protocol"][0].hasOwnProperty("air-interface-2-0:air-interface-pac"));
-    const equipmentData = result["core-model-1-4:control-construct"][0]["equipment-augmented-1-0:control-construct-pac"];
+    const equipmentData = result["core-model-1-4:control-construct"][0]["equipment-augment-1-0:control-construct-pac"];
     deviceType = await exports.getMatchingDeviceType(equipmentData);
     return deviceType;
   } catch (error) {

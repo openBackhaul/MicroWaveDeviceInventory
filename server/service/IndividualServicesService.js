@@ -11430,16 +11430,11 @@ exports.provideListOfCachedDevices = function (user, originator, xCorrelator, tr
 exports.provideListOfConnectedDevices = function (url, user, originator, xCorrelator, traceIndicator, customerJourney) {
   return new Promise(async function (resolve, reject) {
     try {
-      // await deviceMetadataCacheUpdate.deviceMetaDataListSync(); // Doesn't exists
-      // let metaDataListFromElasticSearch = await deviceMetadataCacheUpdate.getDeviceMetaDataList();
-      let metaDataListFromElasticSearch = await ReadRecords("DeviceList");
-      if (metaDataListFromElasticSearch["ConnectedDevices"] == undefined) {
-        throw new createHttpError.NotFound("Device list not found");
-      } else {
-        metaDataListFromElasticSearch = metaDataListFromElasticSearch["DeviceList"];
-      }
-      const result = metaDataListFromElasticSearch.filter(d => d["connection-status"] == "connected").map(d => d["mount-name"]);
-      if (result != undefined) {
+      let deviceList = await ReadRecords("DeviceList");
+      deviceList = deviceList["DeviceList"];
+      if (deviceList != undefined && (deviceList.length >= 0)) {
+        deviceList = deviceList.filter(d => d["netconf-node-topology:connection-status"] == "connected");
+        const result = deviceList.map(d => d["node-id"]);
         const outputJson = {
           "mount-name-list": result
         };

@@ -5,6 +5,21 @@ const onfAttributes = require('onf-core-model-ap/applicationPattern/onfModel/con
 const RestClient = require('../rest/client/dispacher');
 const utility = require('../utility');
 
+exports.writeConnecedDevicesToElasticsearch = function (deviceList) {
+  return new Promise(async function (resolve, reject) {
+    try {
+      let result = await utility.recordRequest(deviceList, "DeviceList");
+      if (result.took !== undefined) {
+        resolve(true);
+      } else {
+        reject("Error in writing Connected Devices list to elasticsearch.")
+      }
+    } catch (error) {
+      reject(error);
+    }
+  })
+}
+
 exports.writeMetaDataListToElasticsearch = function (deviceList) {
   return new Promise(async function (resolve, reject) {
     try {

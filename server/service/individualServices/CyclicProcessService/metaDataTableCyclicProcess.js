@@ -21,14 +21,6 @@ exports.MetaDataTableCyclicProcess = async function MetaDataTableCyclicProcess()
     let unitForConnectionStatusSyncPeriod = profileInstanceForConnectionStatusSyncPeriod[onfAttributes.INTEGER_PROFILE.PAC][onfAttributes.INTEGER_PROFILE.CAPABILITY][onfAttributes.INTEGER_PROFILE.UNIT];
 
     const  connectionStatusSyncPeriod = utility.calculateTimeInMilliSeconds(integerValueForConnectionStatusSyncPeriod, unitForConnectionStatusSyncPeriod);
-    // if (unitForConnectionStatusSyncPeriod == "days") {
-    //   connectionStatusSyncPeriod = parseInt(integerValueForConnectionStatusSyncPeriod) * 24 * 60 * 60 * 1000;
-    // } else if (unitForConnectionStatusSyncPeriod == "hour") {
-    //   connectionStatusSyncPeriod = parseInt(integerValueForConnectionStatusSyncPeriod) * 60 * 60 * 1000;
-    // } else  {  // Default unit is hours
-    //   connectionStatusSyncPeriod = parseInt(integerValueForConnectionStatusSyncPeriod) * 60 * 60 * 1000;
-    // }
-
     periodicConnectionStatusSynchTimerId = setInterval(metaDataTableUpdateProcess, connectionStatusSyncPeriod);
     return;
 
@@ -52,6 +44,10 @@ async function metaDataTableUpdateProcess() {
       .catch(error => {
         throw error;
       });
+
+    // Save ODL list as connected mountnames
+    // TODO @latta-techm to be verify
+    await metaDataUtility.writeConnecedDevicesToElasticsearch(odlDeviceList);
 
       // get existing meta data from elastic search
     metaDataListFromElasticSearch = await metaDataUtility.readMetaDataListFromElasticsearch()

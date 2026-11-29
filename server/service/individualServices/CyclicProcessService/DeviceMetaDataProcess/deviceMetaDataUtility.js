@@ -9,6 +9,21 @@ const individualServicesService = require('../../../IndividualServicesService');
 const deviceMetaDataCacheUpdate = require('./DeviceMetaDataCacheUpdate');
 const slidingWindowHandler = require('./SlidingWindowHandler');
 
+exports.writeConnecedDevicesToElasticsearch = function (deviceList) {
+  return new Promise(async function (resolve, reject) {
+    try {
+      let result = await utility.recordRequest(deviceList, "ConnectedDevices");
+      if (result.took !== undefined) {
+        resolve(true);
+      } else {
+        reject("Error in writing Connected Devices list to elasticsearch.")
+      }
+    } catch (error) {
+      reject(error);
+    }
+  })
+}
+
 /**
  * This function gets netconf data of devices connected to given controller 
  * 

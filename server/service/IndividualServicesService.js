@@ -11265,8 +11265,13 @@ exports.provideDeviceStatusMetadata = function (body, user, originator, xCorrela
       let mountNameListFromRequestBody = body["mount-name-list"];
       if (mountNameListFromRequestBody) {
         if (mountNameListFromRequestBody.length > 0) {
-          await deviceMetadataCacheUpdate.deviceMetaDataListSync();
+          //await deviceMetadataCacheUpdate.deviceMetaDataListSync();  //this will reset data into dataset
           let metaDataListFromElasticSearch = await deviceMetadataCacheUpdate.getDeviceMetaDataList();
+          if (metaDataListFromElasticSearch == 0) {
+            metaDataListFromElasticSearch = await ReadRecords("DeviceMetaDataList");
+            metaDataListFromElasticSearch = metaDataListFromElasticSearch["DeviceMetaDataList"];
+          }
+
           for (let i = 0; i < mountNameListFromRequestBody.length; i++) {
             let mountName = mountNameListFromRequestBody[i];
             for (let j = 0; j < metaDataListFromElasticSearch.length; j++) {
@@ -11371,24 +11376,6 @@ exports.provideListOfActualDeviceEquipment = function (url, body, user, originat
  * returns inline_response_200_10
  **/
 exports.provideListOfCachedDevices = function (user, originator, xCorrelator, traceIndicator, customerJourney) {
-  /* return new Promise(async function (resolve, reject) {
-    try {
-      const excludeMountNames = ["DeviceMetaDataList", "DeviceList", "MetaDataList", "cache-quality-statistics"].map(s => s.toLowerCase());
-
-      let result = await utility.ReadIdsFromEs();
-      result = result.filter(d => !excludeMountNames.includes(String(d).toLowerCase())).map(d => ({ "mount-name": d }));
-      if (result != undefined) {
-        const outputJson = {
-          "mount-name-list": result
-        };
-        resolve(outputJson);
-      } else {
-        throw new createHttpError.NotFound("Device list not found");
-      }
-    } catch (error) {
-      reject(error);
-    }
-  }); */
   return new Promise(async function (resolve, reject) {
     try {
       const excludeMountNames = new Set(
@@ -11430,16 +11417,11 @@ exports.provideListOfCachedDevices = function (user, originator, xCorrelator, tr
 exports.provideListOfConnectedDevices = function (url, user, originator, xCorrelator, traceIndicator, customerJourney) {
   return new Promise(async function (resolve, reject) {
     try {
-      // await deviceMetadataCacheUpdate.deviceMetaDataListSync(); // Doesn't exists
-      // let metaDataListFromElasticSearch = await deviceMetadataCacheUpdate.getDeviceMetaDataList();
-      let metaDataListFromElasticSearch = await ReadRecords("DeviceMetaDataList");
-      if (metaDataListFromElasticSearch["DeviceMetaDataList"] == undefined) {
-        throw new createHttpError.NotFound("Device list not found");
-      } else {
-        metaDataListFromElasticSearch = metaDataListFromElasticSearch["DeviceMetaDataList"];
-      }
-      const result = metaDataListFromElasticSearch.filter(d => d["connection-status"] == "connected").map(d => d["mount-name"]);
-      if (result != undefined) {
+      let deviceList = await ReadRecords("DeviceList");
+      deviceList = deviceList["DeviceList"];
+      if (deviceList != undefined && (deviceList.length >= 0)) {
+        deviceList = deviceList.filter(d => d["netconf-node-topology:connection-status"] == "connected");
+        const result = deviceList.map(d => d["node-id"]);
         const outputJson = {
           "mount-name-list": result
         };

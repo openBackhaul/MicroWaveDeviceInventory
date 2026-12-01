@@ -68,13 +68,6 @@ exports.isDeviceCrossedRetentionPeriod = async function (changedToDisconnectedTi
     let unit = profileInstance[onfAttributes.INTEGER_PROFILE.PAC][onfAttributes.INTEGER_PROFILE.CAPABILITY][onfAttributes.INTEGER_PROFILE.UNIT];
 
     const metadataTableRetentionPeriod = utility.calculateTimeInMilliSeconds(integerValue, unit);
-    // if (unit == "days") {
-    //   metadataTableRetentionPeriod = parseInt(integerValue) * 24 * 60 * 60 * 1000;
-    // } else if (unit == "hours") {
-    //   metadataTableRetentionPeriod = parseInt(integerValue) * 60 * 60 * 1000;
-    // } else {  // Default unit is minutes
-    //   metadataTableRetentionPeriod = parseInt(integerValue) * 60 * 1000;
-    // }
 
     if (diffTime > metadataTableRetentionPeriod) {
       isDeviceCrossedRetentionPeriod = true;
@@ -145,7 +138,9 @@ exports.updateMDTableForDeviceStatusChange = async function (mountName, connecti
         "last-complete-control-construct-update-time": null,
         "last-control-construct-notification-update-time": null,
         "number-of-partial-updates-since-last-complete-update": 0,
-        "schema-cache-directory": null
+        "schema-cache-directory": null,
+        "vendor": "unknown",
+        "device-type": "unknown"
       };
       if (connectionStatus == "connected") {
         deviceMetaData["added-to-device-list-time"] = timestamp;

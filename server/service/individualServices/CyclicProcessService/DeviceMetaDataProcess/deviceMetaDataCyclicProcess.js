@@ -73,6 +73,9 @@ async function deviceMetaDataListUpdateProcess() {
       });
     logger.info(odlDeviceMetaDataList, "List of Devices in the MetaData**********************");
 
+    // Save ODL list as connected mountnames
+    await deviceMetaDataUtility.writeConnecedDevicesToElasticsearch(JSON.stringify(odlDeviceMetaDataList));
+
     // get existing device meta data from elastic search
     deviceMetaDataListFromElasticSearch = await deviceMetaDataUtility.readDeviceMetaDataListFromElasticSearch()
       .catch(error => {

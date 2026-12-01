@@ -5,7 +5,6 @@ const RestClient = require('../../rest/client/dispacher');
 const utility = require('../../utility');
 const deviceControlConstructUtility = require('./deviceControlConstructUtility');
 const individualServicesService = require('../../../IndividualServicesService');
-//const deviceMetadataPriorityList = require('./DeviceMetaDataPriorityList');
 const deviceMetaDataCacheUpdate = require('./DeviceMetaDataCacheUpdate');
 const slidingWindowHandler = require('./SlidingWindowHandler');
 
@@ -78,6 +77,28 @@ exports.writeDeviceMetaDataListToElasticsearch = function (deviceList) {
 }
 
 /**
+ * This function writes device list to Elasticsearch at given index
+ * 
+ * @param {String} deviceList - stringified list of devicelist for writing/updating to ES at configured index
+ */
+exports.writeConnecedDevicesToElasticsearch = function (deviceList) {
+  return new Promise(async function (resolve, reject) {
+    try {
+      const deviceListToWrite = '{"DeviceList":' + deviceList + '}';
+      let result = await utility.recordRequest(deviceListToWrite, "DeviceList");
+      if (result.took !== undefined) {
+        resolve(true);
+      } else {
+        reject("Error in writing Connected Devices list to elasticsearch.")
+      }
+    } catch (error) {
+      reject(error);
+    }
+  })
+}
+
+
+/**
  * This function validates whether a non-connected device crossed it's retention period in ES
  * 
  * @param {String} changedToDisconnectedTime - time at which the device has been changed from connected to dis-connected state
@@ -122,7 +143,7 @@ exports.getDeviceTypeOfMountName = async function (mountName) {
     const result = await individualServicesService.getCachedControlConstruct(urlToGetDeviceType);
     // let ltpList = result["core-model-1-4:control-construct"][0]["logical-termination-point"];
     // let airInterfaceLtpList = ltpList.filter(ltp => ltp["layer-protocol"][0].hasOwnProperty("air-interface-2-0:air-interface-pac"));
-    const equipmentData = result["core-model-1-4:control-construct"][0]["equipment-augmented-1-0:control-construct-pac"];
+    const equipmentData = result["core-model-1-4:control-construct"][0]["equipment-augment-1-0:control-construct-pac"];
     deviceType = await exports.getMatchingDeviceType(equipmentData);
     return deviceType;
   } catch (error) {
@@ -392,7 +413,9 @@ exports.updateMDTableForDeviceStatusChange = async function (mountName, connecti
         "last-complete-control-construct-update-time": null,
         "last-control-construct-notification-update-time": null,
         "number-of-partial-updates-since-last-complete-update": 0,
-        "schema-cache-directory": null
+        "schema-cache-directory": null,
+        "vendor": "unknown",
+        "device-type": "unknown"
       };
 
       if (connectionStatus == "connected") {

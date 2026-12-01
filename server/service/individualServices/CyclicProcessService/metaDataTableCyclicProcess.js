@@ -1,6 +1,5 @@
 
 const metaDataUtility = require('./metaDataUtility');
-const individualServicesService = require('../../IndividualServicesService');
 const utility = require('../utility');
 const onfAttributes = require('onf-core-model-ap/applicationPattern/onfModel/constants/OnfAttributes');
 
@@ -20,18 +19,10 @@ exports.MetaDataTableCyclicProcess = async function MetaDataTableCyclicProcess()
     let integerValueForConnectionStatusSyncPeriod = profileInstanceForConnectionStatusSyncPeriod[onfAttributes.INTEGER_PROFILE.PAC][onfAttributes.INTEGER_PROFILE.CONFIGURATION][onfAttributes.INTEGER_PROFILE.INTEGER_VALUE];
     let unitForConnectionStatusSyncPeriod = profileInstanceForConnectionStatusSyncPeriod[onfAttributes.INTEGER_PROFILE.PAC][onfAttributes.INTEGER_PROFILE.CAPABILITY][onfAttributes.INTEGER_PROFILE.UNIT];
 
-    const  connectionStatusSyncPeriod = utility.calculateTimeInMilliSeconds(integerValueForConnectionStatusSyncPeriod, unitForConnectionStatusSyncPeriod);
-    // if (unitForConnectionStatusSyncPeriod == "days") {
-    //   connectionStatusSyncPeriod = parseInt(integerValueForConnectionStatusSyncPeriod) * 24 * 60 * 60 * 1000;
-    // } else if (unitForConnectionStatusSyncPeriod == "hour") {
-    //   connectionStatusSyncPeriod = parseInt(integerValueForConnectionStatusSyncPeriod) * 60 * 60 * 1000;
-    // } else  {  // Default unit is hours
-    //   connectionStatusSyncPeriod = parseInt(integerValueForConnectionStatusSyncPeriod) * 60 * 60 * 1000;
-    // }
-
+    const connectionStatusSyncPeriod = utility.calculateTimeInMilliSeconds(integerValueForConnectionStatusSyncPeriod, unitForConnectionStatusSyncPeriod);
     periodicConnectionStatusSynchTimerId = setInterval(metaDataTableUpdateProcess, connectionStatusSyncPeriod);
-    return;
 
+    return;
   } catch (error) {
     console.log(error);
     return error;
@@ -52,6 +43,10 @@ async function metaDataTableUpdateProcess() {
       .catch(error => {
         throw error;
       });
+
+    // Save ODL list as connected mountnames
+    // TODO @latta-techm to be verify
+    //await metaDataUtility.writeConnecedDevicesToElasticsearch(JSON.stringify(odlDeviceList));
 
       // get existing meta data from elastic search
     metaDataListFromElasticSearch = await metaDataUtility.readMetaDataListFromElasticsearch()
@@ -84,7 +79,9 @@ async function metaDataTableUpdateProcess() {
             "last-complete-control-construct-update-time": null,
             "last-control-construct-notification-update-time": null,
             "number-of-partial-updates-since-last-complete-update": 0,
-            "schema-cache-directory": schemaCacheDirectory
+            "schema-cache-directory": schemaCacheDirectory,
+            "vendor": "unknown",
+            "device-type": "unknown"
           };
 
           if (connectionStatus == "connected") {

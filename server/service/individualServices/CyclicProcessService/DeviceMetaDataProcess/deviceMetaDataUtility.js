@@ -209,6 +209,42 @@ exports.getVendorNameForDeviceType = async function (deviceType) {
   }
 }
 
+exports.updateDevicesList = async function (mountname, connectionStatus) {
+  try {
+    let deviceList = await utility.ReadRecords("DeviceList");
+    // Get the array
+    deviceList = deviceList["DeviceList"];
+
+    let entry = deviceList.filter(d => d["node-id"] == mountname)[0];
+    if (entry) { // if exist update the entry
+      const idx = deviceList.findIndex(function (device) {
+        return device["node-id"] == mountname;
+      });
+
+      if (idx < 0) {
+        console.error("Mountname not found in the list, do not proceed");
+        return "Error";
+      }
+      entry["netconf-node-topology:connection-status"] = connectionStatus;
+      deviceList[idx] = entry;
+    } else { // otherwise update it as new entry
+      const newEntry = {
+        'node-id': mountname,
+        'netconf-node-topology:connection-status': connectionStatus,
+        "netconf-node-topology:schema-cache-directory": "unknown"
+      }
+      deviceList.push(newEntry);
+    }
+
+    await exports.writeConnecedDevicesToElasticsearch(JSON.stringify(deviceList));
+    console.log("Device List updated");
+  } catch (e) {
+    console.error(e);
+    console.error("Device List NOT updated");
+  }
+}
+
+
 /**
  * This function either creates or updates or remove DeviceMetadata in cache
  * 

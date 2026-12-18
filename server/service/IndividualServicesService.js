@@ -11820,6 +11820,8 @@ exports.regardControllerAttributeValueChange = function (url, body, user, origin
         if (!dataUpdated) {
           logger.warn(`Device metadata update for ${logicalTerminationPoint} failed`);
         }
+        // Update device list from notification
+        await deviceMetadataUtility.updateDevicesList(logicalTerminationPoint, newValue);
         // updateDeviceListFromNotification(1, logicalTerminationPoint);
         /*try {
           let resRequestor = await sentDataToRequestor(null, user, originator, xCorrelator, traceIndicator, customerJourney, finalUrl, appNameAndUuidFromForwarding[0].key);
@@ -11834,6 +11836,8 @@ exports.regardControllerAttributeValueChange = function (url, body, user, origin
         if (!dataUpdated) {
           logger.warn(`Device metadata update for ${logicalTerminationPoint} failed`);
         }
+        // Update device list from notification
+        await deviceMetadataUtility.updateDevicesList(logicalTerminationPoint, newValue);
         //updateDeviceListFromNotification(2, logicalTerminationPoint);
         //let indexAlias = common[1].indexAlias;
         //   const { deleteRecordFromElasticsearch } = module.exports;

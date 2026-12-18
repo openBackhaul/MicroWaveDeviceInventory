@@ -45,8 +45,7 @@ async function metaDataTableUpdateProcess() {
       });
 
     // Save ODL list as connected mountnames
-    // TODO @latta-techm to be verify
-    //await metaDataUtility.writeConnecedDevicesToElasticsearch(JSON.stringify(odlDeviceList));
+    await metaDataUtility.writeConnecedDevicesToElasticsearch(JSON.stringify(odlDeviceList));
 
       // get existing meta data from elastic search
     metaDataListFromElasticSearch = await metaDataUtility.readMetaDataListFromElasticsearch()

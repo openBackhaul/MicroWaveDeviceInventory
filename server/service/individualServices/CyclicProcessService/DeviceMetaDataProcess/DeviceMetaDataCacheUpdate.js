@@ -143,14 +143,16 @@ class DeviceMetaDataList {
    * - In worker thread of SlidingWindow: send ONE cache-update message.
    * - In main thread: apply changes to in-memory array.
    */
-  updateCcSyncTimes(nodeId, attemptTime, successTime) {
+  updateCcSyncTimes(nodeId, attemptTime, successTime, vendor, model) {
     try {
       if (!isMainThread && parentPort) {
         parentPort.postMessage({
           type: 'cache-update',
           nodeId,
           attemptTime,
-          successTime: successTime || null
+          successTime: successTime || null,
+          'vendor': vendor,
+          'device-type': model
         });
         return true;
       }
@@ -163,6 +165,12 @@ class DeviceMetaDataList {
         }
         if (successTime) {
           data["last-successful-complete-control-construct-update-time"] = successTime;
+        }
+        if (vendor) {
+          data["vendor"] = vendor;
+        }
+        if (model) {
+          data['device-type'] = model;
         }
       }
       return true;

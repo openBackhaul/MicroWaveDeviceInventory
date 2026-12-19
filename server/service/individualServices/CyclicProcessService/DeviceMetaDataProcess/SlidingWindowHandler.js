@@ -60,16 +60,15 @@ function ensureWorker(forceRecreate = false) {
         try {
             // One message contains both attempt and sucess times
             if (msg.attemptTime !== undefined || msg.successTime !== undefined) {
-              const { nodeId, attemptTime, successTime } = msg;
+              const { nodeId, attemptTime, successTime, vendor} = msg;
+              const model = msg['device-type'];
 
-              //logSlidingWindowActivity(`[SlidingWindowHandler] Device Metadata Cache Update for nodeId: ${nodeId} with last-complete-control-construct-update-time-attempt: ${attemptTime}.`);
-              //logSlidingWindowActivity(`[SlidingWindowHandler] Device Metadata Cache Update for nodeId: ${nodeId} with last-successful-complete-control-construct-update-time: ${successTime}.`);
-              
               // Use the new combined method (main thread applies updates)
               deviceMetadataCacheUpdate.updateCcSyncTimes(
                 nodeId,
                 attemptTime,
-                successTime
+                successTime,
+                vendor, model
               );
               
             }

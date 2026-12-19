@@ -6,6 +6,7 @@ const onfAttributes = require('onf-core-model-ap/applicationPattern/onfModel/con
 const deviceControlConstructUtility = require('./deviceControlConstructUtility');
 const deviceMetaDataPriorityList = require('./DeviceMetaDataPriorityList');
 const deviceMetadataCacheUpdate = require('./DeviceMetaDataCacheUpdate');
+const deviceMetaDataUtility = require('./DeviceMetaDataUtility');
 const logger = require('./../../../LoggingService.js').getLogger();
 const { logSlidingWindowActivity } = require('./../../../../utils/alarmLogTracker.js');
 
@@ -139,8 +140,9 @@ class SlidingWindow {
 
       logger.info(`[SLIDING_WINDOW] - Processing started for device ${nodeId}`);
       logSlidingWindowActivity(`[SLIDING_WINDOW] - Processing started for device ${nodeId}`);
+      // Writing the CC into ELK as a document id
       result = await deviceControlConstructUtility.syncControllerCcToEs(
-        nodeId, responseTimeOut, maximumNumberOfRetries, signal);
+        nodeId, responseTimeOut, maximumNumberOfRetries);
 
       signal.throwIfAborted();
 
@@ -156,11 +158,20 @@ class SlidingWindow {
       device["locked-status"] = false;
       device["cc-synced"] = result === true;
 
+      let deviceModel = "unknown";
+      let deviceVendor = "unknown";
+
+      // Update device Vendor/Model
+      deviceModel = await deviceMetaDataUtility.getDeviceTypeOfMountName(nodeId);
+      deviceVendor = await deviceMetaDataUtility.getVendorNameForDeviceType(deviceModel);
+
       //send attempt time + (optional) success time in ONE call
       deviceMetadataCacheUpdate.updateCcSyncTimes(
         nodeId,
         timeStamp,
-        result === true ? timeStamp : null
+        result === true ? timeStamp : null,
+        deviceVendor,
+        deviceModel,
       );
 
       if (result === true) {

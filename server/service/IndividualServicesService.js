@@ -11263,32 +11263,46 @@ exports.provideDeviceStatusMetadata = function (body, user, originator, xCorrela
     try {
       let responseMetaDataList = [];
       let mountNameListFromRequestBody = body["mount-name-list"];
-      if (mountNameListFromRequestBody) {
-        if (mountNameListFromRequestBody.length > 0) {
-          //await deviceMetadataCacheUpdate.deviceMetaDataListSync();  //this will reset data into dataset
-          let metaDataListFromElasticSearch = await deviceMetadataCacheUpdate.getDeviceMetaDataList();
-          if (metaDataListFromElasticSearch == 0) {
-            metaDataListFromElasticSearch = await ReadRecords("DeviceMetaDataList");
-            metaDataListFromElasticSearch = metaDataListFromElasticSearch["DeviceMetaDataList"];
-          }
+      if (mountNameListFromRequestBody && mountNameListFromRequestBody.length > 0) {
 
-          for (let i = 0; i < mountNameListFromRequestBody.length; i++) {
-            let mountName = mountNameListFromRequestBody[i];
-            for (let j = 0; j < metaDataListFromElasticSearch.length; j++) {
-              let metaDataMountName = metaDataListFromElasticSearch[j]["mount-name"];
-              if (metaDataMountName == mountName) {
-                responseMetaDataList.push(metaDataListFromElasticSearch[j]);
-                break;
-              }
+        const metaDataListInRam = await deviceMetadataCacheUpdate.getDeviceMetaDataList();
+        let metaDataListFromElasticSearch;
+        if (metaDataListInRam.length > 0) {
+          await deviceMetadataCacheUpdate.deviceMetaDataListSync(); // Forcing dumping data to ELK
+          metaDataListFromElasticSearch = await ReadRecords("DeviceMetaDataList");
+        }
+
+        if (metaDataListFromElasticSearch == undefined || metaDataListFromElasticSearch.length == 0) {
+          logger.warn("Device Meta data empty");
+
+          metaDataListFromElasticSearch = await ReadRecords("DeviceMetaDataList");
+          if (metaDataListFromElasticSearch == undefined || metaDataListFromElasticSearch.length == 0) {
+            resolve({
+              "device-status-metadata": []
+            });
+            return;
+          }
+        }
+
+        metaDataListFromElasticSearch = metaDataListFromElasticSearch["DeviceMetaDataList"];
+
+        for (let i = 0; i < mountNameListFromRequestBody.length; i++) {
+          let mountName = mountNameListFromRequestBody[i];
+          for (let j = 0; j < metaDataListFromElasticSearch.length; j++) {
+            let metaDataMountName = metaDataListFromElasticSearch[j]["mount-name"];
+            if (metaDataMountName == mountName) {
+              responseMetaDataList.push(metaDataListFromElasticSearch[j]);
+              break;
             }
           }
-          responseMetaDataList = responseMetaDataList.map(metadata => {
-            let stringifiedData = JSON.stringify(metadata);
-            let convertedData = stringifiedData.replace(/:null/g, ':"null"');
-            return JSON.parse(convertedData);
-          });
         }
+        responseMetaDataList = responseMetaDataList.map(metadata => {
+          let stringifiedData = JSON.stringify(metadata);
+          let convertedData = stringifiedData.replace(/:null/g, ':"null"');
+          return JSON.parse(convertedData);
+        });
       }
+
       resolve({
         "device-status-metadata": responseMetaDataList
       });
@@ -11418,6 +11432,9 @@ exports.provideListOfConnectedDevices = function (url, user, originator, xCorrel
   return new Promise(async function (resolve, reject) {
     try {
       let deviceList = await ReadRecords("DeviceList");
+      if (deviceList == undefined) {
+        throw new createHttpError.NotFound("Device list not found");
+      }
       deviceList = deviceList["DeviceList"];
       if (deviceList != undefined && (deviceList.length >= 0)) {
         deviceList = deviceList.filter(d => d["netconf-node-topology:connection-status"] == "connected");
@@ -11820,6 +11837,8 @@ exports.regardControllerAttributeValueChange = function (url, body, user, origin
         if (!dataUpdated) {
           logger.warn(`Device metadata update for ${logicalTerminationPoint} failed`);
         }
+        // Update device list from notification
+        await deviceMetadataUtility.updateDevicesList(logicalTerminationPoint, newValue);
         // updateDeviceListFromNotification(1, logicalTerminationPoint);
         /*try {
           let resRequestor = await sentDataToRequestor(null, user, originator, xCorrelator, traceIndicator, customerJourney, finalUrl, appNameAndUuidFromForwarding[0].key);
@@ -11834,6 +11853,8 @@ exports.regardControllerAttributeValueChange = function (url, body, user, origin
         if (!dataUpdated) {
           logger.warn(`Device metadata update for ${logicalTerminationPoint} failed`);
         }
+        // Update device list from notification
+        await deviceMetadataUtility.updateDevicesList(logicalTerminationPoint, newValue);
         //updateDeviceListFromNotification(2, logicalTerminationPoint);
         //let indexAlias = common[1].indexAlias;
         //   const { deleteRecordFromElasticsearch } = module.exports;

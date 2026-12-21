@@ -533,6 +533,10 @@
                   "map-to-string": "RTN380H"
                 },
                 {
+                  "regex-string": "/.*RTN[-_\\s]?6900.*/i",
+                  "map-to-string": "RTN6900"
+                },
+                {
                   "regex-string": "/.*(mini[-]?link|ml)[-]? 6352.*/i",
                   "map-to-string": "ML6352"
                 },

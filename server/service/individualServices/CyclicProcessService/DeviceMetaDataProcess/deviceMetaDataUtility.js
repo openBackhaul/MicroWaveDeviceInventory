@@ -177,26 +177,6 @@ exports.getMatchingDeviceType = async function (equipmentData) {
       }
     }
 
-    // Wrong code
-    // for (let i = 0; i < airInterfaceLtpList.length; i++) {
-    //   let typeOfEquipment = airInterfaceLtpList[i]["layer-protocol"][0]["air-interface-2-0:air-interface-pac"]["air-interface-capability"]["type-of-equipment"];
-    //   let regexPattern;
-    //   for (let j = 0; j < mappingList.length; j++) {
-    //     regexPattern = mappingList[j][onfAttributes.REGEX_PATTERN_MAPPING_PROFILE.REGEX_STRING];
-    //     regexPattern = regexPattern.replace(/\\\\s/g, '\\s');
-    //     let regexParts = regexPattern.match(/^\/(.+)\/([a-z]*)$/i);
-    //     let pattern = regexParts[1];
-    //     let flag = regexParts[2];
-    //     regexPattern = new RegExp(pattern, flag);
-    //     if (regexPattern.test(typeOfEquipment)) {
-    //       deviceType = mappingList[j][onfAttributes.REGEX_PATTERN_MAPPING_PROFILE.MAP_TO_STRING];
-    //       break;
-    //     }
-    //   }
-    //   if (deviceType != "unknown") {
-    //     break;
-    //   }
-    // }
     return deviceType;
   } catch (error) {
     return "unknown";
@@ -229,6 +209,42 @@ exports.getVendorNameForDeviceType = async function (deviceType) {
   }
 }
 
+exports.updateDevicesList = async function (mountname, connectionStatus) {
+  try {
+    let deviceList = await utility.ReadRecords("DeviceList");
+    // Get the array
+    deviceList = deviceList["DeviceList"];
+
+    let entry = deviceList.filter(d => d["node-id"] == mountname)[0];
+    if (entry) { // if exist update the entry
+      const idx = deviceList.findIndex(function (device) {
+        return device["node-id"] == mountname;
+      });
+
+      if (idx < 0) {
+        console.error("Mountname not found in the list, do not proceed");
+        return "Error";
+      }
+      entry["netconf-node-topology:connection-status"] = connectionStatus;
+      deviceList[idx] = entry;
+    } else { // otherwise update it as new entry
+      const newEntry = {
+        'node-id': mountname,
+        'netconf-node-topology:connection-status': connectionStatus,
+        "netconf-node-topology:schema-cache-directory": "unknown"
+      }
+      deviceList.push(newEntry);
+    }
+
+    await exports.writeConnecedDevicesToElasticsearch(JSON.stringify(deviceList));
+    console.log("Device List updated");
+  } catch (e) {
+    console.error(e);
+    console.error("Device List NOT updated");
+  }
+}
+
+
 /**
  * This function either creates or updates or remove DeviceMetadata in cache
  * 
@@ -252,7 +268,7 @@ exports.updateMetaData = async function (mountName, connectionStatus) {
           "connection-status": connectionStatus,
           "changed-to-disconnected-time": null,
           "added-to-device-list-time": new Date().toJSON(),
-          "last-complete-control-construct-update-time-attempt": new Date(0).toJSON(), // old implementation new Date("01-01-1997").toJSON(),
+          "last-complete-control-construct-update-time-attempt": new Date(0).toJSON(),
           "last-successful-complete-control-construct-update-time": null,
           "last-control-construct-notification-update-time": null,
           "number-of-partial-updates-since-last-complete-update": 0,
@@ -267,9 +283,9 @@ exports.updateMetaData = async function (mountName, connectionStatus) {
       }
 
       if (dataUpdated) {
-        console.log(`Device metadata update for ${mountName} success`);
+        console.log(`Device metadata update for ${mountName} SUCCESS`);
       } else {
-        console.log(`Device metadata update for ${mountName} failed`);
+        console.error(`Device metadata update for ${mountName} FAILED`);
         return false;
       }
     } else {
@@ -282,7 +298,7 @@ exports.updateMetaData = async function (mountName, connectionStatus) {
           }
           deviceData["connection-status"] = connectionStatus;
           deviceData["number-of-partial-updates-since-last-complete-update"] = 0;
-          deviceData["last-complete-control-construct-update-time-attempt"] = new Date(0).toJSON(); // old implementation new Date("01-01-1997").toJSON();
+          deviceData["last-complete-control-construct-update-time-attempt"] = new Date(0).toJSON();
           await deviceMetaDataCacheUpdate.createOrUpdateDeviceMetaData(deviceData);
           await exports.updateDeviceMetadataPriorityList(deviceData);
         } else {
@@ -388,6 +404,15 @@ exports.updateMDTableForDeviceStatusChange = async function (mountName, connecti
             metaDataListFromElasticSearch[i]["last-control-construct-notification-update-time"] = null;
             metaDataListFromElasticSearch[i]["number-of-partial-updates-since-last-complete-update"] = 0;
           }
+
+          // Try to update vendor/
+          const deviceType = getDeviceTypeOfMountName(mountName);
+          if (deviceType != "unknown") {
+            console.log("Updating metadata with vendor and device model");
+            metaDataListFromElasticSearch[i]["device-type"] = deviceType;
+            metaDataListFromElasticSearch[i]["vendor"] = getVendorNameForDeviceType(deviceType)
+          }
+
           await exports.writeDeviceMetaDataListToElasticsearch(metaDataListFromElasticSearch);
         } else {
           if (connectionStatus != "connected") {
@@ -453,6 +478,16 @@ exports.updateMDTableForPartialCCUpdate = async function (mountName, timestamp =
         let updateCounter = metaDataListFromElasticSearch[i]["number-of-partial-updates-since-last-complete-update"];
         metaDataListFromElasticSearch[i]["number-of-partial-updates-since-last-complete-update"] = updateCounter + 1;
 
+        if (metaDataListFromElasticSearch[i]["device-type"] == "unknown") {
+          // Try to update vendor/
+          console.log("Updating metadata with vendor and device model");
+          const deviceType = getDeviceTypeOfMountName(mountName);
+          if (deviceType != "unknown") {
+            metaDataListFromElasticSearch[i]["device-type"] = deviceType;
+            metaDataListFromElasticSearch[i]["vendor"] = getVendorNameForDeviceType(deviceType)
+          }
+        }
+
         await exports.writeDeviceMetaDataListToElasticsearch(metaDataListFromElasticSearch);
       }
     }
@@ -485,6 +520,15 @@ exports.updateMDTableForCompleteCCUpdate = async function (mountName, timestamp 
         metaDataListFromElasticSearch[i]["last-complete-control-construct-update-time"] = timestamp;
         metaDataListFromElasticSearch[i]["number-of-partial-updates-since-last-complete-update"] = 0;
 
+        if (metaDataListFromElasticSearch[i]["device-type"] == "unknown") {
+          console.log("Updating metadata with vendor and device model");
+          // Try to update vendor/
+          const deviceType = getDeviceTypeOfMountName(mountName);
+          if (deviceType != "unknown") {
+            metaDataListFromElasticSearch[i]["device-type"] = deviceType;
+            metaDataListFromElasticSearch[i]["vendor"] = getVendorNameForDeviceType(deviceType)
+          }
+        }
         await exports.writeDeviceMetaDataListToElasticsearch(metaDataListFromElasticSearch);
       }
     }

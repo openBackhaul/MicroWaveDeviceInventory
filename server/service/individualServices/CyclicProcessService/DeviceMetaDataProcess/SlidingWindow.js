@@ -6,7 +6,7 @@ const onfAttributes = require('onf-core-model-ap/applicationPattern/onfModel/con
 const deviceControlConstructUtility = require('./deviceControlConstructUtility');
 const deviceMetaDataPriorityList = require('./DeviceMetaDataPriorityList');
 const deviceMetadataCacheUpdate = require('./DeviceMetaDataCacheUpdate');
-const deviceMetaDataUtility = require('./DeviceMetaDataUtility');
+const deviceMetaDataUtility = require('./deviceMetaDataUtility');
 const logger = require('./../../../LoggingService.js').getLogger();
 const { logSlidingWindowActivity } = require('./../../../../utils/alarmLogTracker.js');
 
